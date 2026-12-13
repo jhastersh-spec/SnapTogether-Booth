@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnapTogether ✨ Photo Booth Online Pasangan & Bestie</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Google: Plus Jakarta Sans & Caveat & Space Grotesk -->
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- PeerJS: koneksi kamera real antar dua perangkat -->
+    <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        handwriting: ['"Caveat"', 'cursive'],
+                        display: ['"Space Grotesk"', 'sans-serif'],
+                    },
+                    animation: {
+                        'float': 'float 3s ease-in-out infinite',
+                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(244, 114, 182, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(244, 114, 182, 0.7);
+        }
+
+        /* Mirror video untuk selfie natural */
+        .mirror-mode {
+            transform: scaleX(-1);
+        }
+
+        /* Efek Flash Kamera */
+        @keyframes cameraFlash {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        .flash-active {
+            animation: cameraFlash 0.6s ease-out forwards;
+        }
+
+        /* Pola Latar Belakang Tema */
+        .bg-theme-couple {
+            background-color: #fff0f5;
+            background-image: radial-gradient(#fbcfe8 1.5px, transparent 1.5px), radial-gradient(#f9a8d4 1.5px, #fff0f5 1.5px);
+            background-size: 32px 32px;
+            background-position: 0 0, 16px 16px;
+        }
+        .bg-theme-y2k {
+            background-color: #f3e8ff;
+            background-image: linear-gradient(to right, rgba(192, 132, 252, 0.15) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(192, 132, 252, 0.15) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .bg-theme-vintage {
+            background-color: #f5f0e6;
+            background-image: radial-gradient(#d6cbb8 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .bg-theme-neon {
+            background-color: #09090b;
+            background-image: radial-gradient(circle at 20% 20%, rgba(236, 72, 153, 0.18) 0%, transparent 40%),
+                              radial-gradient(circle at 80% 80%, rgba(6, 182, 212, 0.18) 0%, transparent 40%);
+        }
+        .bg-theme-openbooth {
+            background-color: #ecfeff;
+            background-image: linear-gradient(135deg, rgba(14, 165, 233, 0.12) 25%, transparent 25%),
+                              linear-gradient(315deg, rgba(20, 184, 166, 0.12) 25%, transparent 25%);
+            background-size: 28px 28px;
+        }
+        .bg-theme-strip {
+            background-color: #fff7ed;
+            background-image: repeating-linear-gradient(45deg, rgba(249, 115, 22, 0.08) 0 8px, transparent 8px 16px);
+        }
+        .bg-theme-instagram {
+            background-color: #fff1f2;
+            background-image: radial-gradient(circle at 20% 20%, rgba(251, 113, 133, 0.18), transparent 35%),
+                              radial-gradient(circle at 80% 30%, rgba(168, 85, 247, 0.14), transparent 38%);
+        }
+        .bg-theme-korean {
+            background-color: #eff6ff;
+            background-image: radial-gradient(#93c5fd 1px, transparent 1px);
+            background-size: 18px 18px;
+        }
+        .bg-theme-tiktok {
+            background-color: #18181b;
+            background-image: linear-gradient(135deg, rgba(34, 211, 238, 0.12), transparent 45%),
+                              linear-gradient(315deg, rgba(244, 63, 94, 0.12), transparent 45%);
+        }
+        .theme-btn {
+            overflow: hidden;
+            min-height: 104px;
+        }
+        .theme-preview {
+            position: relative;
+            height: 58px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 8px;
+            box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.07);
+        }
+        .theme-preview::before,
+        .theme-preview::after {
+            content: "";
+            position: absolute;
+            pointer-events: none;
+        }
+        .preview-openbooth {
+            background:
+                radial-gradient(circle at 82% 18%, rgba(255,255,255,.9) 0 3px, transparent 4px),
+                linear-gradient(135deg, #bae6fd 0%, #a7f3d0 48%, #fef3c7 100%);
+        }
+        .preview-openbooth::before {
+            width: 44px; height: 44px; border: 5px solid rgba(255,255,255,.72);
+            border-radius: 50%; right: 12px; top: 7px;
+            box-shadow: 0 4px 18px rgba(14,165,233,.18);
+        }
+        .preview-openbooth::after {
+            width: 28px; height: 28px;
+            border: 2px dashed rgba(14,116,144,.48);
+            border-radius: 50%; left: 18px; bottom: -10px;
+        }
+        .preview-strip {
+            background:
+                linear-gradient(rgba(255,255,255,.25), rgba(255,255,255,.25)),
+                repeating-linear-gradient(90deg, #7c4a2d 0 24px, #d9b38c 24px 48px);
+        }
+        .preview-strip::before {
+            width: 34px; height: 46px;
+            background: #fffaf0;
+            border: 3px solid #fffaf0;
+            box-shadow: 6px 0 0 #b77945, 10px 2px 10px rgba(68,45,27,.22);
+            left: 20px; top: 6px;
+            border-radius: 3px;
+            transform: rotate(-4deg);
+        }
+        .preview-strip::after {
+            width: 52px; height: 2px;
+            background: rgba(255,250,240,.85);
+            right: 12px; bottom: 16px;
+            box-shadow: 0 -9px 0 rgba(255,250,240,.55), 0 9px 0 rgba(255,250,240,.55);
+        }
+        .preview-instagram {
+            background:
+                linear-gradient(125deg, rgba(255,255,255,.82), transparent 42%),
+                linear-gradient(135deg, #fb7185 0%, #c084fc 52%, #67e8f9 100%);
+        }
+        .preview-instagram::before {
+            width: 38px; height: 38px;
+            border: 2px solid rgba(255,255,255,.78);
+            border-radius: 50%; right: 18px; top: 9px;
+            box-shadow: -14px 18px 0 -12px #fff, 12px 12px 0 -10px #fff;
+        }
+        .preview-instagram::after {
+            width: 58px; height: 18px;
+            border: 1px solid rgba(255,255,255,.75);
+            left: 12px; bottom: 7px;
+            transform: rotate(-7deg);
+        }
+        .preview-korean {
+            background:
+                radial-gradient(circle at 12px 12px, rgba(59,130,246,.18) 0 1.5px, transparent 2px),
+                linear-gradient(145deg, #eaf3ff 0%, #dbeafe 55%, #f5f3ff 100%);
+            background-size: 18px 18px, 100% 100%;
+        }
+        .preview-korean::before {
+            width: 40px; height: 40px;
+            border: 1px solid rgba(147,197,253,.9);
+            background: rgba(255,255,255,.58);
+            border-radius: 50%; right: 18px; top: 8px;
+            box-shadow: -42px 18px 0 -18px rgba(255,255,255,.9);
+        }
+        .preview-korean::after {
+            content: "STUDIO";
+            left: 13px; bottom: 7px;
+            color: rgba(37,99,235,.58);
+            font-size: 8px;
+            letter-spacing: 3px;
+            font-weight: 800;
+        }
+        .preview-tiktok {
+            background:
+                linear-gradient(135deg, rgba(34,211,238,.7), transparent 38%),
+                linear-gradient(315deg, rgba(244,63,94,.72), transparent 42%),
+                #111827;
+        }
+        .preview-tiktok::before {
+            width: 28px; height: 28px;
+            border: 2px solid rgba(103,232,249,.75);
+            transform: rotate(45deg);
+            right: 20px; top: 14px;
+            box-shadow: 6px 6px 0 rgba(244,63,94,.38);
+        }
+        .preview-tiktok::after {
+            width: 46px; height: 46px;
+            border: 1px solid rgba(255,255,255,.22);
+            border-radius: 50%;
+            left: 12px; bottom: -24px;
+        }
+
+        /* Filter Kamera CSS */
+        .filter-normal { filter: none; }
+        .filter-soft { filter: brightness(1.07) contrast(0.95) saturate(1.15) sepia(0.08); }
+        .filter-vintage { filter: sepia(0.45) contrast(1.1) brightness(0.95) saturate(0.85); }
+        .filter-bw { filter: grayscale(1) contrast(1.25) brightness(1.02); }
+        .filter-sunset { filter: sepia(0.25) saturate(1.45) hue-rotate(-12deg) brightness(1.05); }
+    </style>
+</head>
+<body id="app-body" class="bg-theme-couple text-slate-800 min-h-screen transition-colors duration-500 flex flex-col selection:bg-pink-300 selection:text-pink-900">
+
+    <!-- Efek Kilatan Cahaya (Flash) -->
+    <div id="flash-overlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 z-50"></div>
+
+    <!-- Notifikasi Toast Melayang -->
+    <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-max max-w-[90vw]"></div>
+
+    <!-- Header / Navbar -->
+    <header id="main-header" class="sticky top-0 z-30 backdrop-blur-md bg-white/75 border-b border-pink-200/60 transition-colors duration-500">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-pink-500 to-rose-400 flex items-center justify-center text-white shadow-md shadow-pink-500/20">
+                    <i data-lucide="camera" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-display font-bold text-lg sm:text-xl tracking-tight leading-none flex items-center gap-1.5">
+                        SnapTogether <span class="text-xs px-2 py-0.5 rounded-full bg-pink-100 text-pink-600 font-sans font-semibold">Booth</span>
+                    </h1>
+                    <p id="header-subtitle" class="text-[11px] text-slate-500 hidden sm:block">Photo booth estetik bareng ayang & bestie</p>
+                </div>
+            </div>
+
+            <!-- Room & Invite Controls -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Kode Ruang -->
+                <div id="room-badge" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-medium">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-slate-500">Ruang:</span>
+                    <span id="room-code-display" class="font-mono font-bold text-slate-800">#LOVE2026</span>
+                    <button onclick="copyInviteLink()" title="Salin Kode & Link" class="p-1 hover:bg-white rounded-lg text-slate-600 transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <!-- Tombol Undang Teman -->
+                <button onclick="openInviteModal()" id="btn-invite" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600 text-white text-xs sm:text-sm font-semibold shadow-md shadow-pink-500/20 transition transform active:scale-95">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    <span>Undang Teman</span>
+                    <span id="collab-indicator" class="hidden w-2 h-2 rounded-full bg-amber-300"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+        
+        <!-- VIEW 1: STUDIO PHOTO BOOTH -->
+        <div id="booth-view" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Kolom Kiri: Pengaturan Tema, Filter & Jumlah Foto (5 Kolom di Desktop) -->
+            <div class="lg:col-span-5 space-y-5 order-2 lg:order-1">
+                
+                <!-- Card 1: Pilih Tema -->
+                <div id="card-themes" class="bg-white/85 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white transition-colors duration-500">
+                    <div class="flex items-center justify-between mb-3.5">
+                        <h2 class="font-bold text-sm uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-pink-500"></i> 1. Pilih Tema Vibe
+                        </h2>
+                        <span class="text-xs text-slate-400">Pasangan & Bestie</span>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <!-- Tema 1: Sweet Couple -->
+                        <button onclick="setTheme('couple')" data-theme-btn="couple" class="theme-btn group relative p-3 rounded-2xl border-2 border-pink-500 bg-pink-50/70 text-left transition-all">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xl">💖</span>
+                                <span class="check-icon w-5 h-5 rounded-full bg-pink-500 text-white flex items-center justify-center">
+                                    <i data-lucide="check" class="w-3 h-3"></i>
+                                </span>
+                            </div>
+                            <div class="font-bold text-sm text-slate-800">Sweet Couple</div>
+                            <div class="text-[11px] text-slate-500">Pastel pink, romantis & hati</div>
+                        </button>
+
+                        <!-- Tema 2: Bestie Y2K -->
+                        <button onclick="setTheme('y2k')" data-theme-btn="y2k" class="theme-btn group relative p-3 rounded-2xl border-2 border-transparent bg-slate-50 hover:bg-purple-50/60 text-left transition-all">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xl">🦋</span>
+                                <span class="check-icon hidden w-5 h-5 rounded-full bg-purple-500 text-white flex items-center justify-center">
+                                    <i data-lucide="check" class="w-3 h-3"></i>
+                                </span>
+                            </div>
+                            <div class="font-bold text-sm text-slate-800">Bestie Y2K</div>
+                            <div class="text-[11px] text-slate-500">Lilac, bintang & retro gemas</div>
+                        </button>
+
+                        <!-- Tema 3: Vintage Film -->
+                        <button onclick="setTheme('vintage')" data-theme-btn="vintage" class="theme-btn group relative p-3 rounded-2xl border-2 border-transparent bg-slate-50 hover:bg-amber-50/60 text-left transition-all">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xl">🎞️</span>
+                                <span class="check-icon hidden w-5 h-5 rounded-full bg-amber-700 text-white flex items-center justify-center">
+                                    <i data-lucide="check" class="w-3 h-3"></i>
+                                </span>
+                            </div>
+                            <div class="font-bold text-sm text-slate-800">Vintage Film</div>
+                            <div class="text-[11px] text-slate-500">Klasik analog & hangat</div>
+                        </button>
+
+                        <!-- Tema 4: Neon Party -->
+                        <button onclick="setTheme('neon')" data-theme-btn="neon" class="theme-btn group relative p-3 rounded-2xl border-2 border-transparent bg-slate-50 hover:bg-slate-100 text-left transition-all">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xl">⚡</span>
+                                <span class="check-icon hidden w-5 h-5 rounded-full bg-cyan-500 text-white flex items-center justify-center">
+                                    <i data-lucide="check" class="w-3 h-3"></i>
+                                </span>
+                            </div>
+                            <div class="font-bold text-sm text-slate-800">Neon Party</div>
+                            <div class="text-[11px] text-slate-500">Gelap, cyber & seru abis</div>
+                        </button>
+
+                        <!-- Tema 5: Open Booth -->
+                        <button onclick="setTheme('openbooth')" data-theme-btn="openbooth" class="theme-btn group relative p-3 rounded-2xl border-2 border-transparent bg-slate-50 hover:bg-cyan-50 text-left transition-all">
+                            <span class="theme-preview preview-openbooth block"></span>
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold text-sm text-slate-800">Holographic Pop</div>
+                                    <div class="text-[11px] text-slate-500">Pantulan kaca · ceria</div>
+                                </div>
+                                <span class="check-icon hidden w-5 h-5 rounded-full bg-cyan-500 text-white flex items-center justify-center shrink-0"><i data-lucide="check" class="w-3 h-3"></i></span>
+                            </div>
+                        </button>
+
+                        <!-- Tema 6: Retro Strip -->
+                        <button onclick="setTheme('strip')" data-theme-btn="strip" class="theme-btn group relative p-3 rounded-2xl border-2 border-transparent bg-slate-50 hover:bg-orange-50 text-left transition-all">
+                            <span class="theme-preview preview-strip block"></span>
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold text-sm text-slate-800">Wooden Cinema</div>
+                                    <div class="text-[11px] text-slate-500">Analog · hangat</div>
+                                </div>
+                                <span class="check-icon hidden w-5 h-5 rounded-full bg-orange-500 text-white flex items-center justify-center shrink-0"><i data-lucide="check" class="w-3 h-3"></i></span>
+                            </div>
+                        </button>
+
+                        <!-- Tema 7: Instagram Party -->
+                        <button onclick="setTheme('instagram')" data-theme-btn="instagram" class="theme-btn group relative p-3 rounded-2xl border-2 border-transparent bg-slate-50 hover:bg-rose-50 text-left transition-all">
+                            <span class="theme-preview preview-instagram block"></span>
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold text-sm text-slate-800">Sunset Social</div>
+                                    <div class="text-[11px] text-slate-500">Gradient · editorial</div>
+                                </div>
+                                <span class="check-icon hidden w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0"><i data-lucide="check" class="w-3 h-3"></i></span>
+                            </div>
+                        </button>
+
+                        <!-- Tema 8: Korean Studio -->
+                        <button onclick="setTheme('korean')" data-theme-btn="korean" class="theme-btn group relative p-3 rounded-2xl border-2 border-transparent bg-slate-50 hover:bg-blue-50 text-left transition-all">
+                            <span class="theme-preview preview-korean block"></span>
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold text-sm text-slate-800">Blue Self Studio</div>
+                                    <div class="text-[11px] text-slate-500">Pastel · clean</div>
+                                </div>
+                                <span class="check-icon hidden w-5 h-5 rounded-full bg-blue-500 text-white flex items-center justify-center shrink-0"><i data-lucide="check" class="w-3 h-3"></i></span>
+                            </div>
+                        </button>
+
+                        <!-- Tema 9: TikTok Glam -->
+                        <button onclick="setTheme('tiktok')" data-theme-btn="tiktok" class="theme-btn group relative p-3 rounded-2xl border-2 border-transparent bg-slate-50 hover:bg-slate-100 text-left transition-all">
+                            <span class="theme-preview preview-tiktok block"></span>
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="font-bold text-sm text-slate-800">Midnight Reels</div>
+                                    <div class="text-[11px] text-slate-500">Neon · after-dark</div>
+                                </div>
+                                <span class="check-icon hidden w-5 h-5 rounded-full bg-slate-700 text-white flex items-center justify-center shrink-0"><i data-lucide="check" class="w-3 h-3"></i></span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card 2: Filter Kamera Real-time -->
+                <div id="card-filters" class="bg-white/85 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white transition-colors duration-500">
+                    <h2 class="font-bold text-sm uppercase tracking-wider text-slate-500 flex items-center gap-2 mb-3.5">
+                        <i data-lucide="wand-2" class="w-4 h-4 text-purple-500"></i> 2. Filter Kamera
+                    </h2>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="setFilter('normal')" data-filter-btn="normal" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-pink-500 text-white shadow-sm transition">
+                            ✨ Normal
+                        </button>
+                        <button onclick="setFilter('soft')" data-filter-btn="soft" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                            🌸 Soft Glow
+                        </button>
+                        <button onclick="setFilter('vintage')" data-filter-btn="vintage" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                            🍂 Vintage
+                        </button>
+                        <button onclick="setFilter('bw')" data-filter-btn="bw" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                            🖤 B&W Klasik
+                        </button>
+                        <button onclick="setFilter('sunset')" data-filter-btn="sunset" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                            🌅 Warm Sunset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card 3: Pengaturan Strip & Kolaborasi -->
+                <div id="card-settings" class="bg-white/85 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white transition-colors duration-500 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-bold text-sm uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                            <i data-lucide="layers" class="w-4 h-4 text-rose-500"></i> 3. Jumlah Pose Strip
+                        </h2>
+                        <div class="inline-flex rounded-xl bg-slate-100 p-1">
+                            <button onclick="setPhotoCount(2)" id="count-2-btn" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition">
+                                2 Foto
+                            </button>
+                            <button onclick="setPhotoCount(3)" id="count-3-btn" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm transition">
+                                3 Foto
+                            </button>
+                            <button onclick="setPhotoCount(4)" id="count-4-btn" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition">
+                                4 Foto
+                            </button>
+                            <button onclick="setPhotoCount(6)" id="count-6-btn" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition">
+                                6 Foto
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Status Mode Kolaborasi -->
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div id="collab-avatar-badge" class="w-9 h-9 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center font-bold text-sm">
+                                👤
+                            </div>
+                            <div>
+                                <div id="collab-status-title" class="text-xs font-bold text-slate-800">Mode Solo (1 Orang)</div>
+                                <div id="collab-status-desc" class="text-[11px] text-slate-500">Undang pasangan/teman untuk split-screen!</div>
+                            </div>
+                        </div>
+                        <button id="toggle-partner-btn" onclick="toggleRealPartner()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-pink-100 text-pink-700 hover:bg-pink-200 transition">
+                            + Undang Teman
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Kolom Kanan: Layar Kamera / Bilik Foto Utama (7 Kolom di Desktop) -->
+            <div class="lg:col-span-7 order-1 lg:order-2 flex flex-col items-center">
+                
+                <!-- Frame Bilik Kamera -->
+                <div id="camera-frame-wrapper" class="w-full max-w-2xl bg-white/90 backdrop-blur-md p-3 sm:p-4 rounded-[2rem] shadow-xl border-2 border-pink-200 transition-all duration-500">
+                    
+                    <!-- Top Bar Bilik Kamera -->
+                    <div class="flex items-center justify-between mb-3 px-2">
+                        <div class="flex items-center gap-2">
+                            <span class="flex h-2.5 w-2.5 relative">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+                            </span>
+                            <span id="camera-status-text" class="text-xs font-semibold text-slate-600">Kamera Siap • Pose ke-1</span>
+                        </div>
+                        
+                        <div class="flex items-center gap-1.5">
+                            <!-- Tombol Upload Foto Alternatif -->
+                            <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium flex items-center gap-1 transition" title="Gunakan foto dari galeri jika tidak ada webcam">
+                                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                                <span class="hidden sm:inline">Upload Foto</span>
+                                <input type="file" id="fallback-upload" accept="image/*" class="hidden" onchange="handleFallbackImageUpload(event)">
+                            </label>
+                            <!-- Tombol Mirror Toggle -->
+                            <button onclick="toggleMirror()" id="btn-mirror" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="Balik Kamera (Mirror)">
+                                <i data-lucide="flip-horizontal" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Viewport Kamera (Split Screen support jika kolaborasi aktif) -->
+                    <div id="camera-viewport" class="relative w-full aspect-[4/3] bg-slate-900 rounded-2xl overflow-hidden shadow-inner flex">
+                        
+                        <!-- Sisi Kiri / Utama: Kamera User -->
+                        <div id="user-cam-pane" class="relative w-full h-full overflow-hidden transition-all duration-500">
+                            <video id="webcam-video" autoplay playsinline muted class="w-full h-full object-cover mirror-mode filter-normal"></video>
+                            <!-- Canvas Fallback jika webcam tidak tersedia -->
+                            <canvas id="fallback-canvas" class="hidden w-full h-full object-cover filter-normal"></canvas>
+                            
+                            <!-- Badge Nama User -->
+                            <div class="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-sm text-white text-[11px] font-medium flex items-center gap-1.5">
+                                <span>Kamu</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            </div>
+                        </div>
+
+                        <!-- Sisi Kanan: Kamera Teman / Pasangan (Muncul saat mode kolaborasi aktif) -->
+                        <div id="partner-cam-pane" class="hidden relative w-1/2 h-full overflow-hidden border-l-2 border-white/40 bg-slate-800">
+                            <canvas id="partner-canvas" class="w-full h-full object-cover filter-normal"></canvas>
+                            <video id="partner-video" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+                            
+                            <!-- Badge Nama Teman -->
+                            <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-pink-500/80 backdrop-blur-sm text-white text-[11px] font-semibold flex items-center gap-1.5 shadow">
+                                <span id="partner-name-badge">Ayang 💖</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                            </div>
+
+                            <!-- Tombol Ganti Pose/Avatar Teman -->
+                            <button onclick="cyclePartnerAvatar()" class="absolute top-3 right-3 px-2 py-1 rounded-lg bg-black/40 hover:bg-black/60 text-white text-[10px] backdrop-blur-sm transition">
+                                Kamera Teman
+                            </button>
+                        </div>
+
+                        <!-- Overlay Dekorasi Sudut Kamera (Sesuai Tema) -->
+                        <div id="camera-overlay-decor" class="absolute inset-0 pointer-events-none p-4 flex flex-col justify-between">
+                            <div class="flex justify-between items-start text-2xl opacity-80">
+                                <span id="decor-tl">💖</span>
+                                <span id="decor-tr">✨</span>
+                            </div>
+                            <div class="flex justify-between items-end text-2xl opacity-80">
+                                <span id="decor-bl">🌸</span>
+                                <span id="decor-br">💕</span>
+                            </div>
+                        </div>
+
+                        <!-- Overlay Hitung Mundur (Countdown 3-2-1) -->
+                        <div id="countdown-overlay" class="hidden absolute inset-0 bg-black/30 backdrop-blur-[2px] flex flex-col items-center justify-center z-20">
+                            <div id="countdown-number" class="font-display font-extrabold text-8xl sm:text-9xl text-white drop-shadow-[0_4px_20px_rgba(236,72,153,0.8)] animate-bounce">
+                                3
+                            </div>
+                            <div id="countdown-pose-hint" class="mt-2 px-4 py-1 rounded-full bg-white/90 text-slate-900 font-bold text-sm shadow">
+                                Siapkan pose terbaikmu! ✨
+                            </div>
+                        </div>
+
+                        <!-- Progress Dots Indikator Foto yang Sudah Diambil -->
+                        <div id="capture-progress-dots" class="absolute top-3 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/45 backdrop-blur-md z-10">
+                            <!-- Diisi via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Thumbnail Preview Sementara Saat Sesi Foto Berlangsung -->
+                    <div id="live-thumbnails" class="grid grid-cols-4 gap-2.5 mt-3 hidden">
+                        <!-- Diisi via JS -->
+                    </div>
+
+                    <!-- Tombol Aksi Utama (Mulai Foto) -->
+                    <div class="mt-4 flex items-center justify-center gap-3">
+                        <button id="btn-start-session" onclick="startPhotoSession()" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-pink-500 via-rose-500 to-purple-500 hover:from-pink-600 hover:to-purple-600 text-white font-bold text-base sm:text-lg shadow-lg shadow-pink-500/30 flex items-center justify-center gap-3 transition transform hover:-translate-y-0.5 active:scale-95">
+                            <i data-lucide="camera" class="w-6 h-6"></i>
+                            <span id="btn-start-text">Mulai Foto Booth! (3 Pose)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tips Singkat -->
+                <p id="booth-tip" class="mt-3 text-xs text-slate-500 text-center flex items-center gap-1.5">
+                    <i data-lucide="info" class="w-3.5 h-3.5 text-pink-500"></i>
+                    <span>Tip: Klik <b>Undang Teman</b> di pojok kanan atas untuk berfoto bareng dalam 1 frame!</span>
+                </p>
+            </div>
+        </div>
+
+        <!-- VIEW 2: EDITOR HASIL PHOTO STRIP & UNDUH (Tersembunyi sampai foto selesai) -->
+        <div id="editor-view" class="hidden max-w-6xl mx-auto">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-800 flex items-center gap-2">
+                        Yeay! Foto Strip Kamu Jadi ✨
+                    </h2>
+                    <p id="editor-subtitle" class="text-sm text-slate-500">Hias dengan stiker lucu dan tulis nama pasangan atau geng kamu sebelum diunduh!</p>
+                </div>
+                <button onclick="retakePhotos()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm border border-slate-200 shadow-sm flex items-center gap-2 transition">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Foto Ulang</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                
+                <!-- Kolom Kiri: Preview & Interaktif Canvas Photo Strip (6 Kolom) -->
+                <div class="lg:col-span-6 flex flex-col items-center">
+                    <div class="p-4 sm:p-6 bg-white/70 backdrop-blur-md rounded-3xl shadow-xl border border-white flex flex-col items-center">
+                        <!-- Wrapper Interaktif untuk Drag & Drop Stiker -->
+                        <div id="strip-interactive-container" class="relative select-none shadow-2xl rounded-sm overflow-hidden cursor-crosshair">
+                            <canvas id="final-strip-canvas" class="block max-w-full h-auto"></canvas>
+                            <!-- Layer Stiker Interaktif di atas Canvas -->
+                            <div id="stickers-overlay-layer" class="absolute inset-0 overflow-hidden"></div>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-3 flex items-center gap-1">
+                            <i data-lucide="move" class="w-3 h-3"></i> Geser stiker di atas foto untuk mengatur posisinya
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Panel Kustomisasi Teks, Warna Frame & Stiker (6 Kolom) -->
+                <div class="lg:col-span-6 space-y-5">
+                    
+                    <!-- 1. Teks Kustom pada Strip -->
+                    <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white space-y-4">
+                        <h3 class="font-bold text-sm uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                            <i data-lucide="type" class="w-4 h-4 text-pink-500"></i> Teks Kenangan & Nama
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Judul / Nama Pasangan / Geng</label>
+                                <input type="text" id="strip-title-input" maxlength="26" value="Dina & Raka 💖" oninput="renderFinalStrip()" placeholder="Misal: Bestie Forever ✨" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:border-pink-500 focus:ring-2 focus:ring-pink-200 outline-none text-sm font-medium text-slate-800">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal / Catatan Kecil</label>
+                                <input type="text" id="strip-date-input" maxlength="30" oninput="renderFinalStrip()" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:border-pink-500 focus:ring-2 focus:ring-pink-200 outline-none text-sm text-slate-700">
+                            </div>
+                        </div>
+
+                        <!-- Ganti Warna Frame Cepat -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-2">Warna Bingkai Strip</label>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="setStripFrameColor('#ffe4e6', '#be185d')" class="w-8 h-8 rounded-full bg-rose-100 border-2 border-rose-400 shadow-sm hover:scale-110 transition" title="Pastel Pink"></button>
+                                <button onclick="setStripFrameColor('#f3e8ff', '#6b21a8')" class="w-8 h-8 rounded-full bg-purple-100 border-2 border-purple-400 shadow-sm hover:scale-110 transition" title="Lilac Y2K"></button>
+                                <button onclick="setStripFrameColor('#ffffff', '#1e293b')" class="w-8 h-8 rounded-full bg-white border-2 border-slate-300 shadow-sm hover:scale-110 transition" title="Clean White"></button>
+                                <button onclick="setStripFrameColor('#18181b', '#f472b6')" class="w-8 h-8 rounded-full bg-zinc-900 border-2 border-pink-500 shadow-sm hover:scale-110 transition" title="Midnight Neon"></button>
+                                <button onclick="setStripFrameColor('#fef3c7', '#92400e')" class="w-8 h-8 rounded-full bg-amber-100 border-2 border-amber-500 shadow-sm hover:scale-110 transition" title="Cream Vintage"></button>
+                                <button onclick="setStripFrameColor('#dcfce7', '#166534')" class="w-8 h-8 rounded-full bg-emerald-100 border-2 border-emerald-400 shadow-sm hover:scale-110 transition" title="Matcha Green"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Tambah Stiker Lucu -->
+                    <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-sm uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                                <i data-lucide="smile-plus" class="w-4 h-4 text-amber-500"></i> Tambah Stiker Gemas
+                            </h3>
+                            <button onclick="clearAllStickers()" class="text-xs text-rose-500 hover:underline font-medium">Hapus Semua</button>
+                        </div>
+                        
+                        <p class="text-xs text-slate-500">Klik stiker di bawah untuk menempelkannya ke foto strip:</p>
+                        
+                        <div class="grid grid-cols-6 sm:grid-cols-8 gap-2 pt-1">
+                            <!-- Stiker Pasangan & Lucu -->
+                            <button onclick="addSticker('💖')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-pink-100 hover:scale-110 transition">💖</button>
+                            <button onclick="addSticker('🥰')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-pink-100 hover:scale-110 transition">🥰</button>
+                            <button onclick="addSticker('🫶')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-pink-100 hover:scale-110 transition">🫶</button>
+                            <button onclick="addSticker('💋')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-pink-100 hover:scale-110 transition">💋</button>
+                            <button onclick="addSticker('🦋')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-purple-100 hover:scale-110 transition">🦋</button>
+                            <button onclick="addSticker('✨')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-purple-100 hover:scale-110 transition">✨</button>
+                            <button onclick="addSticker('🎀')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-pink-100 hover:scale-110 transition">🎀</button>
+                            <button onclick="addSticker('🧸')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-amber-100 hover:scale-110 transition">🧸</button>
+                            <button onclick="addSticker('✌️')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-purple-100 hover:scale-110 transition">✌️</button>
+                            <button onclick="addSticker('😎')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-cyan-100 hover:scale-110 transition">😎</button>
+                            <button onclick="addSticker('👑')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-amber-100 hover:scale-110 transition">👑</button>
+                            <button onclick="addSticker('🔥')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-orange-100 hover:scale-110 transition">🔥</button>
+                            <button onclick="addSticker('🌸')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-pink-100 hover:scale-110 transition">🌸</button>
+                            <button onclick="addSticker('🍓')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-rose-100 hover:scale-110 transition">🍓</button>
+                            <button onclick="addSticker('💿')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-cyan-100 hover:scale-110 transition">💿</button>
+                            <button onclick="addSticker('💌')" class="text-2xl p-2 rounded-xl bg-slate-50 hover:bg-rose-100 hover:scale-110 transition">💌</button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Tombol Unduh & Bagikan -->
+                    <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                        <button onclick="downloadPhotoStrip()" class="flex-1 py-4 px-6 rounded-2xl bg-gradient-to-r from-pink-500 via-rose-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-bold text-base shadow-lg shadow-pink-500/25 flex items-center justify-center gap-2.5 transition transform hover:-translate-y-0.5 active:scale-95">
+                            <i data-lucide="download" class="w-5 h-5"></i>
+                            <span>Unduh Photo Strip (PNG HD)</span>
+                        </button>
+                        <button onclick="copyInviteLink()" class="py-4 px-5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border border-slate-200 shadow-sm flex items-center justify-center gap-2 transition">
+                            <i data-lucide="share-2" class="w-4 h-4 text-pink-500"></i>
+                            <span>Ajak Teman</span>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL: UNDANG TEMAN / MODE KOLABORASI -->
+    <div id="invite-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-pink-100 relative animate-[float_0.3s_ease-out]">
+            <button onclick="closeInviteModal()" class="absolute top-4 right-4 p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-pink-500 to-purple-500 text-white flex items-center justify-center mb-4 shadow-md">
+                <i data-lucide="users" class="w-6 h-6"></i>
+            </div>
+
+            <h3 class="font-display font-bold text-xl text-slate-800">Foto Bareng Ayang & Bestie!</h3>
+            <p class="text-xs text-slate-500 mt-1">Bagikan kode ruang atau tautan di bawah ini agar temanmu bisa masuk ke bilik foto yang sama secara split-screen.</p>
+
+            <!-- Kode Ruang & Salin Link -->
+            <div class="mt-4 p-3.5 rounded-2xl bg-pink-50/80 border border-pink-200/80 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-pink-800">Kode Bilik Foto:</span>
+                    <span id="modal-room-code" class="font-mono font-extrabold text-base text-pink-600 tracking-wider">#LOVE2026</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="invite-link-input" readonly class="w-full px-3 py-2 rounded-xl bg-white border border-pink-200 text-xs text-slate-600 font-mono outline-none">
+                    <button onclick="copyInviteLink()" class="px-3.5 py-2 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-bold shrink-0 transition">
+                        Salin
+                    </button>
+                </div>
+            </div>
+
+            <!-- Identitas dan gabung ruang nyata -->
+            <div class="mt-5 pt-4 border-t border-slate-100">
+                <label for="local-name-input" class="block text-xs font-bold text-slate-700 mb-2">Nama kamu</label>
+                <input type="text" id="local-name-input" maxlength="18" value="Teman" oninput="updateLocalName()" placeholder="Contoh: Dina" class="w-full px-3 py-2 mb-3 rounded-xl border border-slate-200 text-xs outline-none focus:border-pink-400">
+                <div class="text-xs font-bold text-slate-700 mb-2">Gabung dengan kode ruang teman:</div>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="join-code-input" placeholder="Contoh: LOVE1234" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-purple-400">
+                    <button onclick="joinCustomRoomCode()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shrink-0 transition">
+                        Gabung
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Utama Aplikasi -->
+    <script>
+        // ==========================================
+        // 1. STATE & KONFIGURASI APLIKASI
+        // ==========================================
+        const state = {
+            theme: 'couple',
+            filter: 'normal', // 'normal', 'soft', 'vintage', 'bw', 'sunset'
+            photoCount: 3,
+            isMirrored: true,
+            hasWebcam: false,
+            fallbackImage: null,
+            isCollabActive: false,
+            partnerName: 'Ayang 💖',
+            partnerStyleIndex: 0,
+            roomCode: '#LOVE2026',
+            isCapturing: false,
+            capturedPhotos: [], // Array DataURL gambar yang diambil
+            stripBgColor: '#ffe4e6',
+            stripTextColor: '#be185d',
+            stickers: [], // { id, emoji, x, y, size }
+            activeDragSticker: null,
+            peer: null,
+            peerConnection: null,
+            localStream: null,
+            remoteStream: null,
+            isHost: false,
+            localName: 'Teman'
+        };
+
+        // Konfigurasi Tema Visual
+        const THEMES = {
+            couple: {
+                bodyClass: 'bg-theme-couple text-slate-800',
+                frameBorder: 'border-pink-200',
+                stripBg: '#ffe4e6',
+                stripText: '#be185d',
+                decors: ['💖', '✨', '🌸', '💕'],
+                defaultTitle: 'Kamu & Aku 💖'
+            },
+            y2k: {
+                bodyClass: 'bg-theme-y2k text-slate-800',
+                frameBorder: 'border-purple-300',
+                stripBg: '#f3e8ff',
+                stripText: '#6b21a8',
+                decors: ['🦋', '💿', '⭐', '⚡'],
+                defaultTitle: 'Bestie Vibes 🦋✨'
+            },
+            vintage: {
+                bodyClass: 'bg-theme-vintage text-stone-800',
+                frameBorder: 'border-amber-300',
+                stripBg: '#fef3c7',
+                stripText: '#78350f',
+                decors: ['🎞️', '🍂', '☕', '📷'],
+                defaultTitle: 'Golden Memories 🎞️'
+            },
+            neon: {
+                bodyClass: 'bg-theme-neon text-slate-100',
+                frameBorder: 'border-cyan-400',
+                stripBg: '#18181b',
+                stripText: '#f472b6',
+                decors: ['⚡', '🔥', '👾', '💜'],
+                defaultTitle: 'Night Out Party ⚡'
+            },
+            openbooth: {
+                bodyClass: 'bg-theme-openbooth text-slate-800',
+                frameBorder: 'border-cyan-300',
+                stripBg: '#ecfeff',
+                stripText: '#0e7490',
+                decors: ['✦', '◉', '✧', '◎'],
+                defaultTitle: 'Holographic Pop ✦'
+            },
+            strip: {
+                bodyClass: 'bg-theme-strip text-stone-800',
+                frameBorder: 'border-orange-300',
+                stripBg: '#fff7ed',
+                stripText: '#c2410c',
+                decors: ['35', 'N°', '✦', '24'],
+                defaultTitle: 'Wooden Cinema'
+            },
+            instagram: {
+                bodyClass: 'bg-theme-instagram text-slate-800',
+                frameBorder: 'border-rose-300',
+                stripBg: '#fff1f2',
+                stripText: '#be123c',
+                decors: ['01', '♥', 'NEW', '✦'],
+                defaultTitle: 'Sunset Social'
+            },
+            korean: {
+                bodyClass: 'bg-theme-korean text-slate-800',
+                frameBorder: 'border-blue-300',
+                stripBg: '#eff6ff',
+                stripText: '#1d4ed8',
+                decors: ['', '•', 'STUDIO', '♡'],
+                defaultTitle: 'blue / self studio'
+            },
+            tiktok: {
+                bodyClass: 'bg-theme-tiktok text-slate-100',
+                frameBorder: 'border-fuchsia-400',
+                stripBg: '#18181b',
+                stripText: '#22d3ee',
+                decors: ['REC', '↗', 'PLAY', '●'],
+                defaultTitle: 'MIDNIGHT / REELS'
+            }
+        };
+
+        // ==========================================
+        // 2. INISIALISASI SAAT HALAMAN DIMUAT
+        // ==========================================
+        window.onload = async function() {
+            lucide.createIcons();
+            generateRoomCode();
+            setDateDefault();
+            updateProgressDots();
+            await initWebcam();
+            startSimulatedCanvasLoops();
+            setupRealRoom();
+        };
+
+        function generateRoomCode() {
+            const roomParam = new URLSearchParams(window.location.search).get('room');
+            if (roomParam) {
+                const formatted = `#${roomParam.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')}`;
+                state.roomCode = formatted;
+                document.getElementById('room-code-display').textContent = formatted;
+                document.getElementById('modal-room-code').textContent = formatted;
+                const baseUrl = window.location.href.split('?')[0];
+                document.getElementById('invite-link-input').value = `${baseUrl}?room=${formatted.replace('#', '')}`;
+                return;
+            }
+            const prefixes = ['LOVE', 'BESTIE', 'SNAP', 'CUTE', 'VIBE'];
+            const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+            const num = Math.floor(1000 + Math.random() * 9000);
+            state.roomCode = `#${prefix}${num}`;
+            document.getElementById('room-code-display').textContent = state.roomCode;
+            document.getElementById('modal-room-code').textContent = state.roomCode;
+            
+            const baseUrl = window.location.href.split('?')[0];
+            document.getElementById('invite-link-input').value = `${baseUrl}?room=${state.roomCode.replace('#', '')}`;
+        }
+
+        function setDateDefault() {
+            const now = new Date();
+            const options = { day: 'numeric', month: 'short', year: 'numeric' };
+            document.getElementById('strip-date-input').value = now.toLocaleDateString('id-ID', options);
+        }
+
+        // ==========================================
+        // 3. WEBCAM & SIMULASI FALLBACK
+        // ==========================================
+        async function initWebcam() {
+            const video = document.getElementById('webcam-video');
+            const fallbackCanvas = document.getElementById('fallback-canvas');
+
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error("Browser tidak mendukung webcam");
+                }
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 1280 }, height: { ideal: 960 }, facingMode: "user" },
+                    audio: false
+                });
+                video.srcObject = stream;
+                state.localStream = stream;
+                state.hasWebcam = true;
+                video.classList.remove('hidden');
+                fallbackCanvas.classList.add('hidden');
+            } catch (err) {
+                console.warn("Webcam tidak tersedia, beralih ke mode simulasi/upload:", err);
+                state.hasWebcam = false;
+                video.classList.add('hidden');
+                fallbackCanvas.classList.remove('hidden');
+                showToast("Kamera tidak terdeteksi — Mode Simulasi & Upload aktif ✨");
+            }
+        }
+
+        // Loop animasi untuk canvas fallback (user tanpa kamera) & canvas teman (kolaborasi)
+        function startSimulatedCanvasLoops() {
+            let tick = 0;
+            function animate() {
+                tick += 0.04;
+                if (!state.hasWebcam) {
+                    drawUserFallbackCanvas(tick);
+                }
+                if (state.isCollabActive) {
+                    if (state.remoteStream) {
+                        drawRemotePartnerCanvas();
+                    } else {
+                        drawWaitingPartnerCanvas(tick);
+                    }
+                }
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        function drawUserFallbackCanvas(tick) {
+            const canvas = document.getElementById('fallback-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 640;
+            canvas.height = 480;
+
+            if (state.fallbackImage) {
+                // Gambar foto yang diunggah pengguna
+                const img = state.fallbackImage;
+                const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
+                const x = (canvas.width / 2) - (img.width / 2) * scale;
+                const y = (canvas.height / 2) - (img.height / 2) * scale;
+                ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+                return;
+            }
+
+            // Animasi Avatar Estetik jika tidak ada webcam & belum upload foto
+            const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            grad.addColorStop(0, '#fbc2eb');
+            grad.addColorStop(1, '#a6c1ee');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Lingkaran dekoratif melayang
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.beginPath();
+            ctx.arc(150 + Math.sin(tick) * 20, 140 + Math.cos(tick) * 15, 70, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(500 + Math.cos(tick) * 25, 340 + Math.sin(tick) * 20, 90, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Karakter Avatar Utama
+            const bounce = Math.sin(tick * 2) * 8;
+            ctx.font = '130px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('😊', canvas.width / 2, canvas.height / 2 - 15 + bounce);
+
+            ctx.font = 'bold 20px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('Mode Kamera Simulasi (Klik Upload Foto di atas)', canvas.width / 2, canvas.height - 55);
+        }
+
+        function drawWaitingPartnerCanvas(tick) {
+            const canvas = document.getElementById('partner-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 480;
+            canvas.height = 640;
+            const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            grad.addColorStop(0, '#1e293b');
+            grad.addColorStop(1, '#475569');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.globalAlpha = 0.18;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 5; i++) {
+                ctx.beginPath();
+                ctx.arc(canvas.width / 2, canvas.height / 2, 70 + i * 28 + Math.sin(tick) * 3, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 20px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText('Menunggu teman...', canvas.width / 2, canvas.height / 2);
+            ctx.font = '13px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText(state.roomCode, canvas.width / 2, canvas.height / 2 + 32);
+        }
+
+        function drawRemotePartnerCanvas() {
+            const canvas = document.getElementById('partner-canvas');
+            const video = document.getElementById('partner-video');
+            if (!video.videoWidth || !video.videoHeight) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = 480;
+            canvas.height = 640;
+            drawCroppedSource(ctx, video, 0, 0, canvas.width, canvas.height, false);
+        }
+
+        function handleFallbackImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    state.fallbackImage = img;
+                    state.hasWebcam = false;
+                    document.getElementById('webcam-video').classList.add('hidden');
+                    document.getElementById('fallback-canvas').classList.remove('hidden');
+                    showToast("Foto berhasil dimuat ke bilik kamera! 📸");
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // ==========================================
+        // 4. PENGATURAN TEMA, FILTER, JUMLAH FOTO & COLLAB
+        // ==========================================
+        function setTheme(themeKey) {
+            state.theme = themeKey;
+            const cfg = THEMES[themeKey];
+
+            // Update Body Class
+            document.getElementById('app-body').className = `${cfg.bodyClass} min-h-screen transition-colors duration-500 flex flex-col selection:bg-pink-300 selection:text-pink-900`;
+
+            // Update Header & Cards untuk tema gelap (Neon) vs terang
+            const header = document.getElementById('main-header');
+            const cards = ['card-themes', 'card-filters', 'card-settings'];
+            const camWrapper = document.getElementById('camera-frame-wrapper');
+
+            if (themeKey === 'neon' || themeKey === 'tiktok') {
+                header.className = "sticky top-0 z-30 backdrop-blur-md bg-zinc-950/80 border-b border-zinc-800 text-white transition-colors duration-500";
+                cards.forEach(id => {
+                    const el = document.getElementById(id);
+                    el.className = "bg-zinc-900/90 backdrop-blur-md rounded-3xl p-5 shadow-lg border border-zinc-800 text-slate-100 transition-colors duration-500";
+                });
+                camWrapper.className = `w-full max-w-2xl bg-zinc-900/95 backdrop-blur-md p-3 sm:p-4 rounded-[2rem] shadow-2xl border-2 ${cfg.frameBorder} transition-all duration-500`;
+            } else {
+                header.className = "sticky top-0 z-30 backdrop-blur-md bg-white/75 border-b border-pink-200/60 text-slate-800 transition-colors duration-500";
+                cards.forEach(id => {
+                    const el = document.getElementById(id);
+                    el.className = "bg-white/85 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white text-slate-800 transition-colors duration-500";
+                });
+                camWrapper.className = `w-full max-w-2xl bg-white/90 backdrop-blur-md p-3 sm:p-4 rounded-[2rem] shadow-xl border-2 ${cfg.frameBorder} transition-all duration-500`;
+            }
+
+            // Update tombol tema aktif
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-theme-btn') === themeKey;
+                const checkIcon = btn.querySelector('.check-icon');
+                if (isSelected) {
+                    btn.classList.add('border-pink-500', 'bg-pink-50/80');
+                    btn.classList.remove('border-transparent', 'bg-slate-50');
+                    if (themeKey === 'neon' || themeKey === 'tiktok') {
+                        btn.classList.remove('bg-pink-50/80');
+                        btn.classList.add('bg-zinc-800', 'border-cyan-400');
+                    }
+                    checkIcon.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('border-pink-500', 'border-cyan-400', 'bg-pink-50/80', 'bg-zinc-800');
+                    btn.classList.add('border-transparent');
+                    if (themeKey === 'neon' || themeKey === 'tiktok') {
+                        btn.classList.add('bg-zinc-800/50');
+                    } else {
+                        btn.classList.add('bg-slate-50');
+                    }
+                    checkIcon.classList.add('hidden');
+                }
+            });
+
+            // Update dekorasi sudut kamera
+            document.getElementById('decor-tl').textContent = cfg.decors[0];
+            document.getElementById('decor-tr').textContent = cfg.decors[1];
+            document.getElementById('decor-bl').textContent = cfg.decors[2];
+            document.getElementById('decor-br').textContent = cfg.decors[3];
+
+            // Set default strip colors & title
+            state.stripBgColor = cfg.stripBg;
+            state.stripTextColor = cfg.stripText;
+            document.getElementById('strip-title-input').value = cfg.defaultTitle;
+        }
+
+        function setFilter(filterKey) {
+            state.filter = filterKey;
+            const filterClass = `filter-${filterKey}`;
+
+            // Terapkan ke video & canvas
+            const video = document.getElementById('webcam-video');
+            const fCanvas = document.getElementById('fallback-canvas');
+            const pCanvas = document.getElementById('partner-canvas');
+
+            [video, fCanvas, pCanvas].forEach(el => {
+                el.classList.remove('filter-normal', 'filter-soft', 'filter-vintage', 'filter-bw', 'filter-sunset');
+                el.classList.add(filterClass);
+            });
+
+            // Update UI tombol filter
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-filter-btn') === filterKey;
+                if (isSelected) {
+                    btn.className = "filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-pink-500 text-white shadow-sm transition";
+                } else {
+                    btn.className = "filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+                }
+            });
+        }
+
+        function setPhotoCount(count) {
+            state.photoCount = count;
+            const btn2 = document.getElementById('count-2-btn');
+            const btn3 = document.getElementById('count-3-btn');
+            const btn4 = document.getElementById('count-4-btn');
+            const btn6 = document.getElementById('count-6-btn');
+            const buttons = { 2: btn2, 3: btn3, 4: btn4, 6: btn6 };
+
+            Object.entries(buttons).forEach(([value, button]) => {
+                button.className = value == count
+                    ? "px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm transition"
+                    : "px-3 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition";
+            });
+
+            document.getElementById('btn-start-text').textContent = `Mulai Foto Booth! (${count} Pose)`;
+            updateProgressDots();
+        }
+
+        function toggleMirror() {
+            state.isMirrored = !state.isMirrored;
+            const video = document.getElementById('webcam-video');
+            if (state.isMirrored) {
+                video.classList.add('mirror-mode');
+            } else {
+                video.classList.remove('mirror-mode');
+            }
+        }
+
+        // ==========================================
+        // 5. FITUR UNDANG TEMAN & MODE KOLABORASI
+        // ==========================================
+        function openInviteModal() {
+            document.getElementById('invite-modal').classList.remove('hidden');
+        }
+
+        function closeInviteModal() {
+            document.getElementById('invite-modal').classList.add('hidden');
+        }
+
+        function copyInviteLink() {
+            const input = document.getElementById('invite-link-input');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(input.value);
+                } else {
+                    document.execCommand('copy');
+                }
+                showToast(`Tautan undangan (${state.roomCode}) berhasil disalin! 📋✨`);
+            } catch (err) {
+                showToast(`Kode Ruang: ${state.roomCode} siap dibagikan!`);
+            }
+        }
+
+        function toggleRealPartner() {
+            if (state.isCollabActive) {
+                leaveRealRoom();
+            } else {
+                openInviteModal();
+            }
+        }
+
+        function updateLocalName() {
+            state.localName = document.getElementById('local-name-input').value.trim() || 'Teman';
+            if (state.peerConnection && state.peerConnection.open) {
+                state.peerConnection.send({ type: 'name', name: state.localName });
+            }
+        }
+
+        function activateRealCollab(name) {
+            state.isCollabActive = true;
+            state.partnerName = name;
+
+            // Aktifkan Split-Screen
+            const userPane = document.getElementById('user-cam-pane');
+            const partnerPane = document.getElementById('partner-cam-pane');
+
+            userPane.classList.remove('w-full');
+            userPane.classList.add('w-1/2');
+            partnerPane.classList.remove('hidden');
+
+            document.getElementById('partner-name-badge').textContent = name;
+            document.getElementById('collab-avatar-badge').textContent = '💞';
+            document.getElementById('collab-status-title').textContent = `Kolaborasi: Kamu & ${name}`;
+            document.getElementById('collab-status-desc').textContent = 'Kamera teman terhubung';
+            document.getElementById('toggle-partner-btn').textContent = 'Keluar Collab';
+            document.getElementById('collab-indicator').classList.remove('hidden');
+            closeInviteModal();
+            showToast(`${name} bergabung ke bilik foto! 🎉`);
+        }
+
+        function cyclePartnerAvatar() {
+            showToast("Gaya kamera diambil langsung dari kamera teman");
+        }
+
+        function roomPeerId(code) {
+            return `snaptogether-${code.replace('#', '').toLowerCase()}`;
+        }
+
+        function setupRealRoom() {
+            if (typeof Peer === 'undefined') {
+                showToast("Koneksi undangan belum siap. Periksa internet lalu muat ulang.");
+                return;
+            }
+
+            const roomParam = new URLSearchParams(window.location.search).get('room');
+            if (roomParam) {
+                joinRealRoom(`#${roomParam.trim().toUpperCase()}`);
+            } else {
+                startRealHost();
+            }
+        }
+
+        function startRealHost() {
+            if (state.peer) state.peer.destroy();
+            state.isHost = true;
+            state.peer = new Peer(roomPeerId(state.roomCode));
+
+            state.peer.on('open', () => {
+                document.getElementById('collab-status-desc').textContent = 'Menunggu teman melalui tautan atau kode';
+            });
+
+            state.peer.on('connection', connection => setupPeerConnection(connection));
+
+            state.peer.on('call', call => {
+                call.answer(state.localStream || undefined);
+                call.on('stream', stream => setRemoteStream(stream));
+                call.on('error', () => showToast("Koneksi kamera teman terputus"));
+            });
+
+            state.peer.on('error', err => {
+                if (err.type === 'unavailable-id') {
+                    showToast("Ruang sudah aktif di perangkat lain. Gunakan kode lain atau buka tautan undangan.");
+                } else {
+                    console.warn("PeerJS:", err);
+                    showToast("Tidak dapat memulai ruang undangan");
+                }
+            });
+        }
+
+        function joinRealRoom(formattedCode) {
+            if (typeof Peer === 'undefined') {
+                showToast("PeerJS belum siap. Periksa koneksi internet.");
+                return;
+            }
+            const clean = formattedCode.replace(/[^A-Z0-9]/gi, '').toUpperCase();
+            formattedCode = `#${clean}`;
+            state.roomCode = formattedCode;
+            state.isHost = false;
+            document.getElementById('room-code-display').textContent = formattedCode;
+            document.getElementById('modal-room-code').textContent = formattedCode;
+
+            if (state.peer) state.peer.destroy();
+            state.peer = new Peer();
+
+            state.peer.on('open', () => {
+                const connection = state.peer.connect(roomPeerId(formattedCode), { reliable: true });
+                setupPeerConnection(connection);
+
+                if (state.localStream) {
+                    const call = state.peer.call(roomPeerId(formattedCode), state.localStream);
+                    if (call) {
+                        call.on('stream', stream => setRemoteStream(stream));
+                        call.on('error', () => showToast("Kamera teman tidak dapat ditampilkan"));
+                    }
+                }
+
+                showToast(`Menghubungkan ke ruang ${formattedCode}...`);
+            });
+
+            state.peer.on('call', call => {
+                call.answer(state.localStream || undefined);
+                call.on('stream', stream => setRemoteStream(stream));
+            });
+
+            state.peer.on('error', err => {
+                console.warn("PeerJS:", err);
+                showToast("Ruang tidak ditemukan atau teman belum membuka undangan.");
+            });
+        }
+
+        function setupPeerConnection(connection) {
+            state.peerConnection = connection;
+            connection.on('open', () => {
+                connection.send({ type: 'name', name: state.localName });
+                document.getElementById('collab-status-desc').textContent = 'Terhubung — menunggu video kamera';
+            });
+            connection.on('data', data => {
+                if (data && data.type === 'name' && data.name) {
+                    activateRealCollab(data.name);
+                }
+            });
+            connection.on('close', () => leaveRealRoom(true));
+            connection.on('error', () => leaveRealRoom(true));
+        }
+
+        function setRemoteStream(stream) {
+            state.remoteStream = stream;
+            const video = document.getElementById('partner-video');
+            video.srcObject = stream;
+            video.classList.remove('hidden');
+            document.getElementById('partner-canvas').classList.add('hidden');
+            document.getElementById('collab-status-desc').textContent = 'Kamera teman terhubung';
+        }
+
+        function leaveRealRoom(silent = false) {
+            if (state.peerConnection) {
+                state.peerConnection.close();
+                state.peerConnection = null;
+            }
+            state.remoteStream = null;
+            state.isCollabActive = false;
+
+            const video = document.getElementById('partner-video');
+            video.srcObject = null;
+            video.classList.add('hidden');
+            document.getElementById('partner-canvas').classList.remove('hidden');
+            document.getElementById('user-cam-pane').classList.remove('w-1/2');
+            document.getElementById('user-cam-pane').classList.add('w-full');
+            document.getElementById('partner-cam-pane').classList.add('hidden');
+            document.getElementById('collab-avatar-badge').textContent = '👤';
+            document.getElementById('collab-status-title').textContent = 'Mode Solo (1 Orang)';
+            document.getElementById('collab-status-desc').textContent = 'Undang pasangan/teman untuk split-screen!';
+            document.getElementById('toggle-partner-btn').textContent = '+ Undang Teman';
+            document.getElementById('collab-indicator').classList.add('hidden');
+            if (!silent) showToast("Terhubung ke mode solo");
+        }
+
+        function joinCustomRoomCode() {
+            const codeVal = document.getElementById('join-code-input').value.trim();
+            if (!codeVal) {
+                showToast("Masukkan kode ruang terlebih dahulu!");
+                return;
+            }
+            const formatted = codeVal.startsWith('#') ? codeVal.toUpperCase() : `#${codeVal.toUpperCase()}`;
+            const clean = formatted.replace(/[^A-Z0-9]/g, '');
+            state.roomCode = `#${clean}`;
+            document.getElementById('room-code-display').textContent = `#${clean}`;
+            document.getElementById('modal-room-code').textContent = `#${clean}`;
+            const newUrl = `${window.location.href.split('?')[0]}?room=${clean}`;
+            document.getElementById('invite-link-input').value = newUrl;
+            joinRealRoom(`#${clean}`);
+        }
+
+        // ==========================================
+        // 6. PROSES PENGAMBILAN FOTO (COUNTDOWN + FLASH)
+        // ==========================================
+        function updateProgressDots() {
+            const container = document.getElementById('capture-progress-dots');
+            container.innerHTML = '';
+            for (let i = 0; i < state.photoCount; i++) {
+                const dot = document.createElement('div');
+                const isCaptured = i < state.capturedPhotos.length;
+                dot.className = `w-2.5 h-2.5 rounded-full transition-all ${isCaptured ? 'bg-pink-500 scale-125' : 'bg-white/50'}`;
+                container.appendChild(dot);
+            }
+        }
+
+        async function startPhotoSession() {
+            if (state.isCapturing) return;
+            state.isCapturing = true;
+            state.capturedPhotos = [];
+            updateProgressDots();
+
+            const btnStart = document.getElementById('btn-start-session');
+            btnStart.disabled = true;
+            btnStart.classList.add('opacity-60', 'cursor-not-allowed');
+
+            const liveThumbs = document.getElementById('live-thumbnails');
+            liveThumbs.innerHTML = '';
+            liveThumbs.classList.remove('hidden');
+            liveThumbs.className = 'grid gap-2.5 mt-3';
+            liveThumbs.style.gridTemplateColumns = `repeat(${Math.min(state.photoCount, 4)}, minmax(0, 1fr))`;
+
+            const poseHints = [
+                "Pose 1: Senyum manis dulu! 😊",
+                "Pose 2: Gaya bebas / peace! ✌️",
+                "Pose 3: Ekspresi gemas / love! 🫶",
+                "Pose 4: Gaya paling gokil! 🥳",
+                "Pose 5: Dekatkan diri & tersenyum! 💞",
+                "Pose 6: Pose terakhir yang paling keren! ✨"
+            ];
+
+            for (let i = 0; i < state.photoCount; i++) {
+                document.getElementById('camera-status-text').textContent = `Mengambil Pose ${i + 1} dari ${state.photoCount}...`;
+                document.getElementById('countdown-pose-hint').textContent = poseHints[i] || "Siap-siap!";
+                
+                await runCountdown(3);
+                triggerFlashEffect();
+                const photoDataUrl = captureCompositeFrame();
+                state.capturedPhotos.push(photoDataUrl);
+                updateProgressDots();
+
+                // Tampilkan thumbnail kecil di bawah kamera
+                const thumbImg = document.createElement('img');
+                thumbImg.src = photoDataUrl;
+                thumbImg.className = "w-full aspect-[4/3] object-cover rounded-xl border-2 border-pink-400 shadow-sm animate-[float_0.3s_ease-out]";
+                liveThumbs.appendChild(thumbImg);
+
+                // Jeda sebentar antar foto
+                if (i < state.photoCount - 1) {
+                    await sleep(800);
+                }
+            }
+
+            state.isCapturing = false;
+            btnStart.disabled = false;
+            btnStart.classList.remove('opacity-60', 'cursor-not-allowed');
+            document.getElementById('camera-status-text').textContent = "Selesai! Memproses Photo Strip...";
+
+            await sleep(500);
+            openStripEditor();
+        }
+
+        function runCountdown(seconds) {
+            return new Promise(resolve => {
+                const overlay = document.getElementById('countdown-overlay');
+                const numEl = document.getElementById('countdown-number');
+                overlay.classList.remove('hidden');
+
+                let current = seconds;
+                numEl.textContent = current;
+
+                const timer = setInterval(() => {
+                    current--;
+                    if (current > 0) {
+                        numEl.textContent = current;
+                    } else {
+                        clearInterval(timer);
+                        overlay.classList.add('hidden');
+                        resolve();
+                    }
+                }, 900);
+            });
+        }
+
+        function triggerFlashEffect() {
+            const flash = document.getElementById('flash-overlay');
+            flash.classList.remove('flash-active');
+            void flash.offsetWidth; // trigger reflow
+            flash.classList.add('flash-active');
+        }
+
+        // Menggabungkan frame kamera user (dan teman jika collab aktif) dengan filter CSS ke Canvas
+        function captureCompositeFrame() {
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = 800;
+            outCanvas.height = 600;
+            const ctx = outCanvas.getContext('2d');
+
+            // Terapkan filter canvas sesuai pilihan
+            ctx.filter = getCanvasFilterString(state.filter);
+
+            const userSource = state.hasWebcam 
+                ? document.getElementById('webcam-video') 
+                : document.getElementById('fallback-canvas');
+
+            if (!state.isCollabActive) {
+                // Mode Solo: Full Frame
+                drawCroppedSource(ctx, userSource, 0, 0, outCanvas.width, outCanvas.height, state.hasWebcam && state.isMirrored);
+            } else {
+                // Mode Kolaborasi Split-Screen (Kiri: User, Kanan: Teman)
+                const halfW = outCanvas.width / 2;
+                drawCroppedSource(ctx, userSource, 0, 0, halfW, outCanvas.height, state.hasWebcam && state.isMirrored);
+                
+                const partnerCanvas = document.getElementById('partner-canvas');
+                drawCroppedSource(ctx, partnerCanvas, halfW, 0, halfW, outCanvas.height, false);
+
+                // Garis pemisah halus di tengah
+                ctx.filter = 'none';
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+                ctx.fillRect(halfW - 2, 0, 4, outCanvas.height);
+            }
+
+            return outCanvas.toDataURL('image/png');
+        }
+
+        function drawCroppedSource(ctx, source, dx, dy, dWidth, dHeight, mirror) {
+            const sWidth = source.videoWidth || source.width || 640;
+            const sHeight = source.videoHeight || source.height || 480;
+
+            const targetRatio = dWidth / dHeight;
+            const sourceRatio = sWidth / sHeight;
+
+            let sx = 0, sy = 0, sw = sWidth, sh = sHeight;
+            if (sourceRatio > targetRatio) {
+                sw = sHeight * targetRatio;
+                sx = (sWidth - sw) / 2;
+            } else {
+                sh = sWidth / targetRatio;
+                sy = (sHeight - sh) / 2;
+            }
+
+            ctx.save();
+            if (mirror) {
+                ctx.translate(dx + dWidth, dy);
+                ctx.scale(-1, 1);
+                ctx.drawImage(source, sx, sy, sw, sh, 0, 0, dWidth, dHeight);
+            } else {
+                ctx.drawImage(source, sx, sy, sw, sh, dx, dy, dWidth, dHeight);
+            }
+            ctx.restore();
+        }
+
+        function getCanvasFilterString(filterKey) {
+            switch (filterKey) {
+                case 'soft': return 'brightness(1.07) contrast(0.95) saturate(1.15) sepia(0.08)';
+                case 'vintage': return 'sepia(0.45) contrast(1.1) brightness(0.95) saturate(0.85)';
+                case 'bw': return 'grayscale(1) contrast(1.25) brightness(1.02)';
+                case 'sunset': return 'sepia(0.25) saturate(1.45) hue-rotate(-12deg) brightness(1.05)';
+                default: return 'none';
+            }
+        }
+
+        // ==========================================
+        // 7. EDITOR PHOTO STRIP, STIKER & UNDUH PNG
+        // ==========================================
+        function openStripEditor() {
+            document.getElementById('booth-view').classList.add('hidden');
+            document.getElementById('editor-view').classList.remove('hidden');
+
+            // Tambahkan stiker bawaan tema secara otomatis jika belum ada
+            if (state.stickers.length === 0) {
+                const decors = THEMES[state.theme].decors;
+                state.stickers = [
+                    { id: 1, emoji: decors[0], x: 24, y: 24, size: 36 },
+                    { id: 2, emoji: decors[1], x: 260, y: 210, size: 34 }
+                ];
+            }
+
+            renderFinalStrip();
+            renderStickersOverlay();
+
+            confetti({
+                particleCount: 70,
+                spread: 60,
+                origin: { y: 0.6 }
+            });
+        }
+
+        function retakePhotos() {
+            state.capturedPhotos = [];
+            state.stickers = [];
+            updateProgressDots();
+            document.getElementById('live-thumbnails').classList.add('hidden');
+            document.getElementById('editor-view').classList.add('hidden');
+            document.getElementById('booth-view').classList.remove('hidden');
+            document.getElementById('camera-status-text').textContent = "Kamera Siap • Pose ke-1";
+        }
+
+        function setStripFrameColor(bgHex, textHex) {
+            state.stripBgColor = bgHex;
+            state.stripTextColor = textHex;
+            renderFinalStrip();
+        }
+
+        async function renderFinalStrip() {
+            const canvas = document.getElementById('final-strip-canvas');
+            const ctx = canvas.getContext('2d');
+
+            const count = state.capturedPhotos.length || state.photoCount;
+            const stripWidth = 360;
+            const padding = 22;
+            const gap = 16;
+            const photoW = stripWidth - (padding * 2);
+            const photoH = Math.round(photoW * 0.75); // Rasio 4:3
+            const footerHeight = 95;
+
+            const stripHeight = padding + (count * photoH) + ((count - 1) * gap) + footerHeight;
+
+            // Resolusi tinggi (2x Retina) agar hasil unduhan tajam
+            const scale = 2;
+            canvas.width = stripWidth * scale;
+            canvas.height = stripHeight * scale;
+            canvas.style.width = `${stripWidth}px`;
+            canvas.style.height = `${stripHeight}px`;
+
+            ctx.scale(scale, scale);
+
+            // 1. Latar belakang bingkai strip
+            ctx.fillStyle = state.stripBgColor;
+            ctx.fillRect(0, 0, stripWidth, stripHeight);
+
+            // Pola halus pada strip sesuai tema
+            if (state.theme === 'couple') {
+                ctx.fillStyle = 'rgba(244, 114, 182, 0.12)';
+                for (let y = 15; y < stripHeight; y += 30) {
+                    for (let x = 15; x < stripWidth; x += 30) {
+                        ctx.beginPath();
+                        ctx.arc(x, y, 2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            } else if (state.theme === 'neon') {
+                ctx.strokeStyle = '#22d3ee';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(6, 6, stripWidth - 12, stripHeight - 12);
+            } else if (state.theme === 'openbooth') {
+                ctx.globalAlpha = 0.28;
+                const holo = ctx.createLinearGradient(0, 0, stripWidth, stripHeight);
+                holo.addColorStop(0, '#67e8f9');
+                holo.addColorStop(0.5, '#a7f3d0');
+                holo.addColorStop(1, '#fde68a');
+                ctx.fillStyle = holo;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(110, 0);
+                ctx.lineTo(stripWidth, stripHeight);
+                ctx.lineTo(stripWidth - 80, stripHeight);
+                ctx.closePath();
+                ctx.fill();
+                ctx.globalAlpha = 1;
+                ctx.setLineDash([4, 7]);
+                ctx.strokeStyle = 'rgba(14,116,144,.24)';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(10, 10, stripWidth - 20, stripHeight - 20);
+                ctx.setLineDash([]);
+            } else if (state.theme === 'strip') {
+                ctx.fillStyle = 'rgba(120,53,15,.10)';
+                ctx.fillRect(0, 0, 12, stripHeight);
+                ctx.fillRect(stripWidth - 12, 0, 12, stripHeight);
+                ctx.strokeStyle = 'rgba(120,53,15,.18)';
+                ctx.lineWidth = 1;
+                for (let y = 0; y < stripHeight; y += 18) {
+                    ctx.beginPath();
+                    ctx.moveTo(12, y);
+                    ctx.lineTo(stripWidth - 12, y);
+                    ctx.stroke();
+                }
+            } else if (state.theme === 'instagram') {
+                ctx.save();
+                ctx.globalAlpha = 0.12;
+                ctx.translate(stripWidth / 2, stripHeight / 2);
+                ctx.rotate(-0.35);
+                const gradient = ctx.createLinearGradient(-150, 0, 150, 0);
+                gradient.addColorStop(0, '#fb7185');
+                gradient.addColorStop(0.5, '#c084fc');
+                gradient.addColorStop(1, '#67e8f9');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(-180, -40, 360, 80);
+                ctx.restore();
+            } else if (state.theme === 'korean') {
+                ctx.fillStyle = 'rgba(59,130,246,.07)';
+                for (let y = 10; y < stripHeight; y += 18) {
+                    for (let x = 10; x < stripWidth; x += 18) {
+                        ctx.beginPath();
+                        ctx.arc(x, y, 1, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            } else if (state.theme === 'tiktok') {
+                ctx.strokeStyle = 'rgba(34,211,238,.42)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(7, 7, stripWidth - 14, stripHeight - 14);
+                ctx.strokeStyle = 'rgba(244,63,94,.22)';
+                ctx.strokeRect(12, 12, stripWidth - 24, stripHeight - 24);
+            }
+
+            // 2. Gambar setiap foto hasil tangkapan
+            for (let i = 0; i < count; i++) {
+                const imgUrl = state.capturedPhotos[i];
+                if (!imgUrl) continue;
+                const img = await loadImage(imgUrl);
+                const yPos = padding + i * (photoH + gap);
+
+                // Frame bayangan foto
+                ctx.save();
+                roundRect(ctx, padding, yPos, photoW, photoH, 8);
+                ctx.clip();
+                ctx.drawImage(img, padding, yPos, photoW, photoH);
+                ctx.restore();
+
+                // Border tipis di sekeliling foto
+                ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+                ctx.lineWidth = 1;
+                roundRect(ctx, padding, yPos, photoW, photoH, 8);
+                ctx.stroke();
+            }
+
+            // 3. Footer Teks Kustom (Nama Pasangan/Geng & Tanggal)
+            const titleText = document.getElementById('strip-title-input').value || 'SnapTogether ✨';
+            const dateText = document.getElementById('strip-date-input').value || '';
+            const footerStartY = padding + (count * photoH) + ((count - 1) * gap);
+
+            ctx.fillStyle = state.stripTextColor;
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 26px "Caveat", cursive, sans-serif';
+            ctx.fillText(titleText, stripWidth / 2, footerStartY + 38);
+
+            ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+            ctx.globalAlpha = 0.75;
+            ctx.fillText(`${dateText} • SnapTogether Booth`, stripWidth / 2, footerStartY + 62);
+            ctx.globalAlpha = 1;
+        }
+
+        // Manajemen Stiker Interaktif (Bisa digeser / Drag & Drop)
+        function addSticker(emoji) {
+            const newSticker = {
+                id: Date.now() + Math.random(),
+                emoji: emoji,
+                x: 130 + (Math.random() * 60 - 30),
+                y: 150 + (Math.random() * 120 - 60),
+                size: 38
+            };
+            state.stickers.push(newSticker);
+            renderStickersOverlay();
+        }
+
+        function clearAllStickers() {
+            state.stickers = [];
+            renderStickersOverlay();
+        }
+
+        function renderStickersOverlay() {
+            const layer = document.getElementById('stickers-overlay-layer');
+            layer.innerHTML = '';
+
+            state.stickers.forEach(st => {
+                const el = document.createElement('div');
+                el.textContent = st.emoji;
+                el.style.position = 'absolute';
+                el.style.left = `${st.x}px`;
+                el.style.top = `${st.y}px`;
+                el.style.fontSize = `${st.size}px`;
+                el.style.lineHeight = '1';
+                el.style.cursor = 'grab';
+                el.style.userSelect = 'none';
+                el.title = 'Geser untuk memindahkan, klik ganda untuk hapus';
+
+                // Event Mouse & Touch untuk Geser Stiker
+                const startDrag = (clientX, clientY) => {
+                    const rect = layer.getBoundingClientRect();
+                    state.activeDragSticker = {
+                        sticker: st,
+                        offsetX: clientX - rect.left - st.x,
+                        offsetY: clientY - rect.top - st.y
+                    };
+                };
+
+                el.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    startDrag(e.clientX, e.clientY);
+                });
+
+                el.addEventListener('touchstart', (e) => {
+                    const touch = e.touches[0];
+                    startDrag(touch.clientX, touch.clientY);
+                }, { passive: true });
+
+                // Klik ganda untuk menghapus stiker satuan
+                el.addEventListener('dblclick', () => {
+                    state.stickers = state.stickers.filter(item => item.id !== st.id);
+                    renderStickersOverlay();
+                });
+
+                layer.appendChild(el);
+            });
+        }
+
+        // Global Listeners untuk pergerakan drag stiker
+        window.addEventListener('mousemove', (e) => {
+            if (!state.activeDragSticker) return;
+            const layer = document.getElementById('stickers-overlay-layer');
+            const rect = layer.getBoundingClientRect();
+            const { sticker, offsetX, offsetY } = state.activeDragSticker;
+
+            sticker.x = Math.max(0, Math.min(rect.width - 36, e.clientX - rect.left - offsetX));
+            sticker.y = Math.max(0, Math.min(rect.height - 36, e.clientY - rect.top - offsetY));
+            renderStickersOverlay();
+        });
+
+        window.addEventListener('touchmove', (e) => {
+            if (!state.activeDragSticker) return;
+            const touch = e.touches[0];
+            const layer = document.getElementById('stickers-overlay-layer');
+            const rect = layer.getBoundingClientRect();
+            const { sticker, offsetX, offsetY } = state.activeDragSticker;
+
+            sticker.x = Math.max(0, Math.min(rect.width - 36, touch.clientX - rect.left - offsetX));
+            sticker.y = Math.max(0, Math.min(rect.height - 36, touch.clientY - rect.top - offsetY));
+            renderStickersOverlay();
+        }, { passive: true });
+
+        window.addEventListener('mouseup', () => { state.activeDragSticker = null; });
+        window.addEventListener('touchend', () => { state.activeDragSticker = null; });
+
+        // Menggabungkan stiker ke dalam Canvas sebelum mengunduh PNG HD
+        async function downloadPhotoStrip() {
+            await renderFinalStrip();
+            const baseCanvas = document.getElementById('final-strip-canvas');
+
+            // Buat canvas ekspor sementara agar stiker ikut ter-render permanen
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = baseCanvas.width;
+            exportCanvas.height = baseCanvas.height;
+            const ctx = exportCanvas.getContext('2d');
+
+            ctx.drawImage(baseCanvas, 0, 0);
+
+            // Gambar semua stiker sesuai skala 2x
+            const scale = 2;
+            state.stickers.forEach(st => {
+                ctx.font = `${st.size * scale}px sans-serif`;
+                ctx.textBaseline = 'top';
+                ctx.fillText(st.emoji, st.x * scale, st.y * scale);
+            });
+
+            const link = document.createElement('a');
+            const fileName = `SnapTogether-${state.theme}-${Date.now()}.png`;
+            link.download = fileName;
+            link.href = exportCanvas.toDataURL('image/png', 1.0);
+            link.click();
+
+            showToast("Photo Strip HD berhasil diunduh! 💖📸");
+        }
+
+        // ==========================================
+        // 8. UTILITAS BANTUAN
+        // ==========================================
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = "px-4 py-2.5 rounded-2xl bg-slate-900/90 backdrop-blur-md text-white text-xs sm:text-sm font-medium shadow-xl border border-white/10 flex items-center gap-2 transition-all duration-300";
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function loadImage(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = src;
+            });
+        }
+
+        function roundRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+    </script>
+</body>
+</html>
